@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Exam Engine — Deep Dive</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --primary: #1a365d;
+    --accent: #2b6cb0;
+    --accent-light: #bee3f8;
+    --success: #38a169;
+    --warning: #d69e2e;
+    --danger: #e53e3e;
+    --bg: #f7fafc;
+    --text: #2d3748;
+    --text-light: #718096;
+    --card-bg: #ffffff;
+    --border: #e2e8f0;
+  }
+
+  body {
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    font-size: 16px;
+  }
+
+  /* ── Page Header ── */
+  .page-header {
+    background: var(--primary);
+    color: white;
+    padding: 40px 0 32px;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  }
+  .page-header h1 {
+    font-size: 38px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    margin-bottom: 10px;
+    color: white;
+    border: none;
+  }
+  .page-header .meta {
+    font-size: 14px;
+    opacity: 0.75;
+    letter-spacing: 0.5px;
+  }
+  .page-header .meta span {
+    display: inline-block;
+    margin: 0 12px;
+  }
+
+  /* ── Layout ── */
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 48px 24px 80px;
+  }
+
+  /* ── Section divider ── */
+  hr {
+    border: none;
+    border-top: 2px solid var(--border);
+    margin: 48px 0;
+  }
+
+  /* ── Typography ── */
+  h2 {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 3px solid var(--accent);
+    margin-top: 0;
+  }
+  h3 {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--accent);
+    margin: 32px 0 12px;
+  }
+  h4 {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    margin: 20px 0 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  p { margin-bottom: 14px; }
+  strong { color: var(--primary); }
+  ul, ol { padding-left: 24px; margin-bottom: 16px; }
+  li { margin-bottom: 7px; }
+
+  /* ── Section block ── */
+  .section { margin-bottom: 56px; }
+
+  /* ── Intro para ── */
+  .intro {
+    font-size: 17px;
+    color: var(--text);
+    background: white;
+    border-left: 5px solid var(--accent);
+    padding: 20px 24px;
+    border-radius: 0 8px 8px 0;
+    margin-bottom: 0;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+
+  /* ── Module relation callout ── */
+  .module-relation {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 20px 0;
+  }
+  .module-card {
+    background: var(--card-bg);
+    border-radius: 10px;
+    padding: 18px 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+    border: 1px solid var(--border);
+  }
+  .module-card:first-child { border-top: 4px solid var(--accent); }
+  .module-card:last-child { border-top: 4px solid var(--success); }
+  .module-card h4 { margin-top: 0; font-size: 13px; }
+  .module-card p { font-size: 14px; margin-bottom: 0; color: var(--text); }
+
+  /* ── Step headers ── */
+  .step-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 32px 0 14px;
+  }
+  .step-badge {
+    flex-shrink: 0;
+    background: var(--primary);
+    color: white;
+    border-radius: 8px;
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .step-header h3 {
+    margin: 0;
+    font-size: 19px;
+  }
+
+  /* ── Tables ── */
+  .table-wrap {
+    overflow-x: auto;
+    margin: 20px 0;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--card-bg);
+    font-size: 14px;
+  }
+  th {
+    background: var(--primary);
+    color: white;
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+  td {
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) td { background: #f8fafc; }
+  .total-row td {
+    font-weight: 700;
+    background: #ebf8ff !important;
+    color: var(--primary);
+  }
+
+  /* ── Band level block ── */
+  .band-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    margin: 16px 0;
+  }
+  .band-card {
+    background: var(--card-bg);
+    border-radius: 8px;
+    padding: 14px 12px;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    border: 1px solid var(--border);
+  }
+  .band-card:nth-child(1) { border-top: 3px solid #e53e3e; }
+  .band-card:nth-child(2) { border-top: 3px solid var(--warning); }
+  .band-card:nth-child(3) { border-top: 3px solid var(--accent); }
+  .band-card:nth-child(4) { border-top: 3px solid var(--success); }
+  .band-card:nth-child(5) { border-top: 3px solid #805ad5; }
+  .band-range { font-size: 15px; font-weight: 800; color: var(--primary); }
+  .band-label { font-size: 11px; color: var(--text-light); margin-top: 4px; font-weight: 600; text-transform: uppercase; }
+
+  /* ── Quality control callout ── */
+  .qc-callout {
+    background: #fffbeb;
+    border: 1px solid #f6e05e;
+    border-left: 5px solid var(--warning);
+    border-radius: 0 8px 8px 0;
+    padding: 16px 20px;
+    margin: 16px 0;
+    font-size: 14px;
+  }
+  .qc-callout strong { color: var(--warning); }
+
+  /* ── Permission callout ── */
+  .perm-callout {
+    background: #ebf8ff;
+    border: 1px solid #90cdf4;
+    border-left: 5px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    padding: 16px 20px;
+    margin: 16px 0;
+    font-size: 14px;
+  }
+
+  /* ── Success callout ── */
+  .success-callout {
+    background: #f0fff4;
+    border: 1px solid #68d391;
+    border-left: 5px solid var(--success);
+    border-radius: 0 8px 8px 0;
+    padding: 16px 20px;
+    margin: 16px 0;
+    font-size: 14px;
+  }
+
+  /* ── Stat cards ── */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin: 20px 0;
+  }
+  .stat-card {
+    background: var(--card-bg);
+    border-radius: 10px;
+    padding: 20px 16px;
+    text-align: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+    border-top: 4px solid var(--accent);
+  }
+  .stat-card.stat-green { border-top-color: var(--success); }
+  .stat-card.stat-warning { border-top-color: var(--warning); }
+  .stat-card.stat-danger { border-top-color: var(--danger); }
+  .stat-value {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1.2;
+  }
+  .stat-card.stat-green .stat-value { color: var(--success); }
+  .stat-card.stat-warning .stat-value { color: var(--warning); }
+  .stat-card.stat-danger .stat-value { color: var(--danger); }
+  .stat-label {
+    font-size: 12px;
+    color: var(--text-light);
+    margin-top: 6px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .stat-sub {
+    font-size: 11px;
+    color: var(--text-light);
+    margin-top: 4px;
+  }
+
+  /* ── Defensible cards ── */
+  .defense-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 20px 0;
+  }
+  .defense-card {
+    background: var(--card-bg);
+    border-radius: 10px;
+    padding: 22px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+    border: 1px solid var(--border);
+    position: relative;
+  }
+  .defense-card:nth-child(1) { border-left: 5px solid var(--accent); }
+  .defense-card:nth-child(2) { border-left: 5px solid var(--success); }
+  .defense-card:nth-child(3) { border-left: 5px solid var(--warning); }
+  .defense-card:nth-child(4) { border-left: 5px solid #805ad5; }
+  .defense-num {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    font-size: 36px;
+    font-weight: 800;
+    color: var(--border);
+    line-height: 1;
+  }
+  .defense-card h4 {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--primary);
+    text-transform: none;
+    letter-spacing: 0;
+    margin-top: 0;
+    margin-bottom: 10px;
+  }
+  .defense-card p {
+    font-size: 14px;
+    color: var(--text);
+    margin-bottom: 0;
+  }
+
+  /* ── Questions section ── */
+  .questions-list {
+    background: var(--card-bg);
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .question-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    font-size: 15px;
+  }
+  .question-item:last-child { border-bottom: none; }
+  .q-num {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    background: var(--accent);
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    margin-top: 1px;
+  }
+
+  /* ── Back to top ── */
+  .back-to-top {
+    position: fixed;
+    bottom: 28px;
+    right: 28px;
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 46px;
+    height: 46px;
+    font-size: 20px;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    opacity: 0;
+    transition: opacity 0.3s, background 0.2s;
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+  .back-to-top.visible { opacity: 1; }
+  .back-to-top:hover { background: var(--accent); }
+
+  /* ── Responsive ── */
+  @media (max-width: 640px) {
+    .page-header h1 { font-size: 26px; }
+    h2 { font-size: 22px; }
+    .module-relation { grid-template-columns: 1fr; }
+    .stat-grid { grid-template-columns: 1fr 1fr; }
+    .defense-grid { grid-template-columns: 1fr; }
+    .band-grid { grid-template-columns: 1fr 1fr; }
+  }
+
+  /* ── Print ── */
+  @media print {
+    .back-to-top { display: none !important; }
+    .page-header { box-shadow: none; }
+    .table-wrap { box-shadow: none; }
+    body { background: white; }
+    .container { padding: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page-header" id="top">
+  <h1>AI Exam Engine — Deep Dive</h1>
+  <div class="meta">
+    <span>For: Cofounder</span>
+    <span>Date: March 29, 2026</span>
+    <span>IELTS LMS Technical Brief</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- ── What Is the AI Exam Engine ── -->
+  <div class="section">
+    <h2>What Is the AI Exam Engine?</h2>
+    <p class="intro">
+      The AI Exam Engine is one of four modules inside your IELTS LMS — and it is the core differentiator. It contains two tightly integrated sub-modules: the <strong>Knowledge Base</strong> and the <strong>Content Generator</strong>.
+    </p>
+    <p style="margin-top:16px;">
+      These are not separate modules. The Knowledge Base and Content Generator are both part of the AI Exam Engine — one stores and organizes materials, the other reads from it and generates content.
+    </p>
+
+    <div class="module-relation">
+      <div class="module-card">
+        <h4>Sub-module A: Knowledge Base</h4>
+        <p>Stores and organizes all center materials (fed by Document Migration and OCR). AI confidence scoring: 95%+ auto-approved, below 95% flagged for human review. The richer the Knowledge Base, the better the Content Generator performs.</p>
+      </div>
+      <div class="module-card">
+        <h4>Sub-module B: Content Generator</h4>
+        <p>Reads from the Knowledge Base, generates new exams/quizzes/exercises by band level, runs quality control, manages the teacher review workflow, and evaluates student results.</p>
+      </div>
+    </div>
+
+    <div class="perm-callout">
+      <strong>The AI Exam Engine is what makes your system unique.</strong> Everything else in the LMS — course management, enrollment, video lessons, dashboards — is standard. The AI Exam Engine with its integrated Knowledge Base + Content Generator is what no competitor has.
+    </div>
+  </div>
+
+  <hr>
+
+  <!-- ── What It Actually Does ── -->
+  <div class="section">
+    <h2>What the AI Exam Engine Actually Does</h2>
+
+    <!-- Step 1 -->
+    <div class="step-header">
+      <span class="step-badge">Step 1</span>
+      <h3>Read from the Knowledge Base</h3>
+    </div>
+    <p>When a teacher (or the system automatically) requests new content, the AI Exam Engine:</p>
+    <ul>
+      <li>Receives a request: <em>"Reading test, Band 6.0, topic: Environment"</em></li>
+      <li>Queries the Knowledge Base for relevant materials matching those parameters</li>
+      <li>Retrieves questions, passages, vocabulary, and context from the structured repository</li>
+    </ul>
+    <div class="qc-callout">
+      <strong>Important:</strong> The AI Exam Engine never touches raw Excel or Word files. By the time it reads anything, the Knowledge Base has already imported, structured, and quality-checked those materials.
+    </div>
+
+    <!-- Step 2 -->
+    <div class="step-header">
+      <span class="step-badge">Step 2</span>
+      <h3>Generate Content</h3>
+    </div>
+    <p>Using the retrieved materials as a foundation, the AI creates brand-new content:</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Content Type</th>
+            <th>Time to Create (Manual)</th>
+            <th>Time with AI</th>
+            <th>Savings</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Quiz (5 questions)</td>
+            <td>30–60 min</td>
+            <td>5 min + 10 min review</td>
+            <td><strong style="color:var(--success)">80%</strong></td>
+          </tr>
+          <tr>
+            <td>Full mock exam (40 questions)</td>
+            <td>3–4 hours</td>
+            <td>5 min + 25 min review</td>
+            <td><strong style="color:var(--success)">85%</strong></td>
+          </tr>
+          <tr>
+            <td>Reading passage + questions</td>
+            <td>1–2 hours</td>
+            <td>5 min + 15 min review</td>
+            <td><strong style="color:var(--success)">80%</strong></td>
+          </tr>
+          <tr>
+            <td>Writing prompt + model answer</td>
+            <td>1 hour</td>
+            <td>5 min + 10 min review</td>
+            <td><strong style="color:var(--success)">75%</strong></td>
+          </tr>
+          <tr>
+            <td>Vocabulary quiz (contextualized)</td>
+            <td>30 min</td>
+            <td>2 min + 5 min review</td>
+            <td><strong style="color:var(--success)">75%</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h4>What It Can Generate</h4>
+    <ul>
+      <li>Full IELTS mock tests (Reading, Listening, Writing, Speaking)</li>
+      <li>Practice exercises by skill and band level</li>
+      <li>Contextualized vocabulary quizzes</li>
+      <li>Writing prompts with model answers</li>
+      <li>Progress-based next exercises (adaptive difficulty)</li>
+    </ul>
+
+    <h4>Band Level Mapping</h4>
+    <div class="band-grid">
+      <div class="band-card">
+        <div class="band-range">3.0–4.0</div>
+        <div class="band-label">Foundation</div>
+      </div>
+      <div class="band-card">
+        <div class="band-range">4.5–5.5</div>
+        <div class="band-label">Intermediate</div>
+      </div>
+      <div class="band-card">
+        <div class="band-range">6.0–6.5</div>
+        <div class="band-label">Upper-Int</div>
+      </div>
+      <div class="band-card">
+        <div class="band-range">7.0–7.5</div>
+        <div class="band-label">Advanced</div>
+      </div>
+      <div class="band-card">
+        <div class="band-range">8.0–8.5</div>
+        <div class="band-label">Expert</div>
+      </div>
+    </div>
+
+    <!-- Step 3 -->
+    <div class="step-header">
+      <span class="step-badge">Step 3</span>
+      <h3>Quality Control and Teacher Review</h3>
+    </div>
+    <p>Every piece of AI-generated content goes through a confidence check before reaching students:</p>
+    <ul>
+      <li>AI assigns a confidence score to every generated item</li>
+      <li>High confidence &rarr; auto-approved (teacher can still review)</li>
+      <li>Lower confidence &rarr; mandatory teacher review before students see it</li>
+      <li>Teachers can edit, adjust, or reject any AI-generated content</li>
+      <li>System learns from teacher corrections over time</li>
+    </ul>
+
+    <div class="perm-callout">
+      <strong>Permission control:</strong> Headquarters decides which centers can use the AI Exam Engine. Usage limits per center control AI API costs. Approval workflow is customizable per center (auto-approve vs mandatory review).
+    </div>
+
+    <!-- Step 4 -->
+    <div class="step-header">
+      <span class="step-badge">Step 4</span>
+      <h3>Evaluate Student Results</h3>
+    </div>
+    <p>After students complete exams and exercises, the AI Exam Engine assesses performance:</p>
+    <ul>
+      <li>Scores responses automatically (MCQ, T/F, matching — instant)</li>
+      <li>AI-assisted scoring for Writing and Speaking (suggests band score + feedback)</li>
+      <li>Tracks band progression over time — charts for students and teachers</li>
+      <li>Identifies strengths and weaknesses per skill</li>
+      <li>Recommends next focus area: <em>"Strong in Reading (6.5), weak in Listening (5.0) — focus on Listening"</em></li>
+      <li>Adaptive placement tests that adjust difficulty based on student responses</li>
+    </ul>
+
+    <h4>What This Means for the Business</h4>
+    <ul>
+      <li>Students see measurable progress &rarr; higher satisfaction and retention</li>
+      <li>Teachers spend less time grading &rarr; more time teaching</li>
+      <li>Parents/students can see band improvement charts &rarr; justifies tuition</li>
+      <li>Center managers can compare student outcomes across locations</li>
+    </ul>
+  </div>
+
+  <hr>
+
+  <!-- ── Architecture Diagram ── -->
+  <div class="section">
+    <h2>How It Fits Into the Big Picture</h2>
+
+    <div style="background:#fff;border-radius:12px;padding:32px;box-shadow:0 2px 8px rgba(0,0,0,0.08);border:1px solid var(--border);overflow-x:auto;">
+      <pre class="mermaid">
+flowchart TB
+    subgraph LMS["IELTS LMS — 4 Modules"]
+        subgraph ENGINE["Module 1: AI Exam Engine — Core Differentiator"]
+            direction LR
+            KB["Sub-module: Knowledge Base<br/><br/>Import<br/>Organize<br/>Search<br/>AI Scoring"]
+            CG["Sub-module: Content Generator<br/><br/>Exams<br/>Quizzes<br/>Exercises"]
+            EV["Evaluation<br/><br/>Score<br/>Track<br/>Adapt"]
+            KB --> CG --> EV
+        end
+
+        CM["Module 2: Core LMS<br/>Teachers | Students | Enrollment<br/>Classes | Finance | Reports"]
+        SP["Module 3: Learning Platform<br/>Courses | Lessons | Mock Tests | Progress"]
+        MC["Module 4: Multi-Center System<br/>Deploy | Sync | HQ Dashboard"]
+        TP["Teacher Portal<br/>Review | Assign | Analytics"]
+
+        ENGINE --> SP
+        CM --> SP
+        TP --> ENGINE
+        CM --> ENGINE
+    end
+
+    style ENGINE fill:#ede9fe,stroke:#7c3aed,stroke-width:3px
+    style KB fill:#dbeafe,stroke:#2563eb
+    style CG fill:#dcfce7,stroke:#16a34a
+    style EV fill:#fef3c7,stroke:#d97706
+    style LMS fill:#f8fafc,stroke:#1a365d,stroke-width:2px
+    style CM fill:#fff,stroke:#e2e8f0
+    style SP fill:#fff,stroke:#e2e8f0
+    style MC fill:#fff,stroke:#e2e8f0
+    style TP fill:#fff,stroke:#e2e8f0
+      </pre>
+    </div>
+
+    <p style="margin-top:20px;">The AI Exam Engine is the <strong>core differentiator</strong>. Everything else — course management, enrollment, dashboards — is standard LMS functionality that many platforms offer. The AI Exam Engine with its integrated Knowledge Base + Content Generator is what makes your system unique — <strong>no competitor has this.</strong></p>
+
+    <div class="success-callout">
+      <strong>Results feed back:</strong> Student evaluation results flow back into the Knowledge Base — improving future content generation. The system gets smarter the more it is used.
+    </div>
+  </div>
+
+  <hr>
+
+  <!-- ── Cost Section ── -->
+  <div class="section">
+    <h2>Cost of the AI Exam Engine Specifically</h2>
+
+    <h3>Build Cost (within the MVP)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Component</th>
+            <th>Cost (USD)</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Knowledge Base sub-module (Document Migration + indexing)</td>
+            <td>$8,000–12,000</td>
+            <td>Parser, import pipeline, indexing</td>
+          </tr>
+          <tr>
+            <td>Content Generator sub-module (AI integration + review workflow)</td>
+            <td>$6,000–10,000</td>
+            <td>AI prompting, quality control, review workflow</td>
+          </tr>
+          <tr>
+            <td>Evaluation module (within Content Generator)</td>
+            <td>$4,000–8,000</td>
+            <td>Scoring, band mapping, adaptive logic</td>
+          </tr>
+          <tr class="total-row">
+            <td>AI Exam Engine Total</td>
+            <td>$18,000–30,000</td>
+            <td>~25% of total MVP cost</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Monthly Running Cost (AI API)</h3>
+
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-value">$22–73</div>
+        <div class="stat-label">5 Centers / Month</div>
+        <div class="stat-sub">Exam generation + writing feedback</div>
+      </div>
+      <div class="stat-card stat-warning">
+        <div class="stat-value">$45–150</div>
+        <div class="stat-label">10 Centers / Month</div>
+        <div class="stat-sub">Same, doubled</div>
+      </div>
+      <div class="stat-card stat-green">
+        <div class="stat-value">$90–300</div>
+        <div class="stat-label">20 Centers / Month</div>
+        <div class="stat-sub">Still very affordable</div>
+      </div>
+    </div>
+
+    <div class="perm-callout">
+      <strong>Compare to:</strong> the current cost of a data entry team plus teacher hours spent on manual exam creation. The AI Exam Engine pays for itself within the first month of operation.
+    </div>
+  </div>
+
+  <hr>
+
+  <!-- ── Defensible ── -->
+  <div class="section">
+    <h2>What Makes This Defensible</h2>
+
+    <div class="defense-grid">
+      <div class="defense-card">
+        <div class="defense-num">1</div>
+        <h4>The Knowledge Base Sub-module Is the Moat</h4>
+        <p>The Knowledge Base is built from your center's own content. A competitor using the same AI cannot replicate your years of accumulated IELTS materials and teaching methodology. The Content Generator is only as good as the Knowledge Base that feeds it.</p>
+      </div>
+      <div class="defense-card">
+        <div class="defense-num">2</div>
+        <h4>Gets Better Over Time</h4>
+        <p>Every teacher correction improves the Content Generator. Every new material uploaded expands the Knowledge Base. The more you use the AI Exam Engine, the better it gets.</p>
+      </div>
+      <div class="defense-card">
+        <div class="defense-num">3</div>
+        <h4>Lock-In Through Value</h4>
+        <p>Once your materials are structured in the Knowledge Base and the AI Exam Engine is generating from them, switching to a generic LMS means losing all that organization and AI capability.</p>
+      </div>
+      <div class="defense-card">
+        <div class="defense-num">4</div>
+        <h4>Zero Marginal Content Cost</h4>
+        <p>Opening center #10 doesn't require creating new materials. The Knowledge Base serves all centers. Only AI API costs scale, and those are minimal.</p>
+      </div>
+    </div>
+  </div>
+
+  <hr>
+
+  <!-- ── Questions ── -->
+  <div class="section">
+    <h2>Questions to Discuss</h2>
+
+    <div class="questions-list">
+      <div class="question-item">
+        <div class="q-num">1</div>
+        <div>How are your Google Sheets currently structured? <em style="color:var(--text-light)">(determines migration complexity)</em></div>
+      </div>
+      <div class="question-item">
+        <div class="q-num">2</div>
+        <div>How many distinct materials / exam sets exist across all centers?</div>
+      </div>
+      <div class="question-item">
+        <div class="q-num">3</div>
+        <div>Which skills generate the most exam creation workload? <em style="color:var(--text-light)">(prioritize for MVP)</em></div>
+      </div>
+      <div class="question-item">
+        <div class="q-num">4</div>
+        <div>Who should have permission to generate AI content at each center?</div>
+      </div>
+      <div class="question-item">
+        <div class="q-num">5</div>
+        <div>What is the current monthly cost of data entry staff?</div>
+      </div>
+      <div class="question-item">
+        <div class="q-num">6</div>
+        <div>Do you want AI-assisted Writing / Speaking scoring in Phase 1 or Phase 2?</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<button class="back-to-top" id="backToTop" title="Back to top" onclick="window.scrollTo({top:0,behavior:'smooth'})">&#8679;</button>
+
+<script>
+  var btn = document.getElementById('backToTop');
+  window.addEventListener('scroll', function() {
+    btn.classList.toggle('visible', window.scrollY > 300);
+  });
+</script>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'base',
+    themeVariables: {
+      primaryColor: '#dbeafe',
+      primaryTextColor: '#1a365d',
+      primaryBorderColor: '#2b6cb0',
+      lineColor: '#64748b',
+      secondaryColor: '#dcfce7',
+      tertiaryColor: '#fef3c7',
+      fontSize: '14px',
+      fontFamily: 'Segoe UI, -apple-system, sans-serif'
+    },
+    flowchart: { curve: 'basis', padding: 16 }
+  });
+</script>
+</body>
+</html>

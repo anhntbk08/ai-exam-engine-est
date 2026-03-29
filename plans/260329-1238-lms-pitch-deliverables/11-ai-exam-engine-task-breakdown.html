@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Exam Engine — Task Breakdown &amp; Time Estimation</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --primary: #1a365d;
+    --accent: #2b6cb0;
+    --accent-light: #bee3f8;
+    --success: #38a169;
+    --warning: #d69e2e;
+    --danger: #e53e3e;
+    --bg: #f7fafc;
+    --text: #2d3748;
+    --text-light: #718096;
+    --card-bg: #ffffff;
+    --border: #e2e8f0;
+  }
+  body {
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+  }
+
+  /* ── Header ── */
+  .page-header {
+    background: var(--primary);
+    color: white;
+    padding: 32px 48px;
+    border-bottom: 4px solid var(--accent);
+  }
+  .page-header h1 { font-size: 28px; font-weight: 800; color: white; margin-bottom: 6px; }
+  .page-header .meta { font-size: 13px; opacity: 0.75; margin-top: 4px; }
+
+  /* ── Layout ── */
+  .content { max-width: 980px; margin: 0 auto; padding: 48px 24px 100px; }
+
+  /* ── Typography ── */
+  h2 {
+    font-size: 22px; font-weight: 700; color: var(--primary);
+    margin: 44px 0 16px; padding-bottom: 10px;
+    border-bottom: 3px solid var(--accent);
+  }
+  h3 { font-size: 17px; font-weight: 600; color: var(--accent); margin: 28px 0 12px; }
+  h4 { font-size: 15px; font-weight: 600; color: var(--primary); margin: 20px 0 10px; }
+  p { margin-bottom: 12px; font-size: 15px; }
+  strong { color: var(--primary); }
+  em { color: var(--text-light); }
+  hr { border: none; border-top: 1px solid var(--border); margin: 36px 0; }
+  ul, ol { padding-left: 24px; margin-bottom: 12px; }
+  li { margin-bottom: 6px; font-size: 15px; }
+
+  /* ── Tables ── */
+  .table-wrap { overflow-x: auto; margin: 16px 0 24px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+  table { width: 100%; border-collapse: collapse; background: var(--card-bg); }
+  th {
+    background: var(--primary); color: white;
+    padding: 11px 14px; text-align: left;
+    font-size: 13px; font-weight: 600;
+  }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 14px; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) td { background: #f8fafc; }
+  .total-row td { font-weight: 700; background: #ebf8ff !important; color: var(--primary); }
+
+  /* ── Phase headers ── */
+  .phase-header {
+    display: flex; align-items: center; gap: 12px;
+    margin: 40px 0 18px;
+  }
+  .phase-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--primary); color: white;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.5px;
+    padding: 4px 10px; border-radius: 20px; white-space: nowrap;
+    text-transform: uppercase;
+  }
+  /* New 2+2 month badges */
+  .phase-badge.m12  { background: #2b6cb0; }   /* Month 1-2: blue */
+  .phase-badge.m34  { background: #2f855a; }   /* Month 3-4: green */
+  .phase-badge.intg { background: #c05621; }   /* Integration: orange */
+  .phase-badge.infra{ background: #553c9a; }   /* Infra: purple */
+
+  .phase-title {
+    font-size: 20px; font-weight: 700; color: var(--primary);
+    border-bottom: 3px solid var(--border); padding-bottom: 10px; flex: 1;
+  }
+  .phase-weeks {
+    font-size: 13px; color: var(--text-light); font-weight: 600; white-space: nowrap;
+  }
+
+  /* Sub-section label */
+  .sub-label {
+    display: inline-block;
+    background: var(--accent-light); color: var(--accent);
+    font-size: 12px; font-weight: 700; letter-spacing: 0.4px;
+    padding: 3px 10px; border-radius: 12px; margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+  .sub-label.green  { background: #c6f6d5; color: var(--success); }
+  .sub-label.orange { background: #feebc8; color: #c05621; }
+  .sub-label.purple { background: #e9d8fd; color: #553c9a; }
+
+  /* Phase total callout */
+  .phase-total {
+    display: inline-block;
+    background: #ebf8ff; border: 1px solid var(--accent-light);
+    color: var(--accent); font-size: 13px; font-weight: 700;
+    padding: 6px 14px; border-radius: 6px; margin: 8px 0 20px;
+  }
+  .phase-total.green  { background: #f0fff4; border-color: #9ae6b4; color: var(--success); }
+  .phase-total.orange { background: #fffaf0; border-color: #fbd38d; color: #c05621; }
+  .phase-total.purple { background: #faf5ff; border-color: #d6bcfa; color: #553c9a; }
+  .phase-total.red    { background: #fff5f5; border-color: #feb2b2; color: var(--danger); }
+
+  /* ── Stat cards ── */
+  .stat-grid   { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 20px 0 28px; }
+  .stat-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 20px 0 28px; }
+  .stat-card {
+    background: var(--card-bg); border-radius: 10px; padding: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07); border: 1px solid var(--border);
+    text-align: center; border-top: 4px solid var(--accent);
+  }
+  .stat-card.stat-green   { border-top-color: var(--success); }
+  .stat-card.stat-warning { border-top-color: var(--warning); }
+  .stat-card.stat-danger  { border-top-color: var(--danger); }
+  .stat-card.stat-purple  { border-top-color: #553c9a; }
+  .stat-card.stat-rust    { border-top-color: #c05621; }
+  .stat-card .num { font-size: 26px; font-weight: 800; color: var(--accent); line-height: 1.2; }
+  .stat-card.stat-green .num   { color: var(--success); }
+  .stat-card.stat-warning .num { color: var(--warning); }
+  .stat-card.stat-danger .num  { color: var(--danger); }
+  .stat-card.stat-purple .num  { color: #553c9a; }
+  .stat-card.stat-rust .num    { color: #c05621; }
+  .stat-card .lbl { font-size: 12px; color: var(--text-light); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .stat-card .sub { font-size: 11px; color: var(--text-light); margin-top: 3px; }
+
+  /* ── Callouts ── */
+  .callout {
+    background: #ebf8ff; border-left: 4px solid var(--accent);
+    padding: 14px 18px; border-radius: 0 8px 8px 0;
+    margin: 16px 0 20px; font-size: 14px;
+  }
+  .callout-success { background: #f0fff4; border-left-color: var(--success); }
+  .callout-warning { background: #fffbeb; border-left-color: var(--warning); }
+  .callout-danger  { background: #fff5f5; border-left-color: var(--danger); }
+  .callout-purple  { background: #faf5ff; border-left-color: #553c9a; }
+
+  /* ── Dependency cards ── */
+  .dep-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 16px 0 24px; }
+  .dep-card {
+    background: var(--card-bg); border-radius: 8px; padding: 16px 18px;
+    border: 1px solid var(--border); border-left: 4px solid var(--warning);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    font-size: 14px;
+  }
+  .dep-card .dep-title { font-weight: 700; color: var(--primary); margin-bottom: 4px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .dep-card .dep-blocks { font-size: 12px; color: var(--danger); font-weight: 600; margin-bottom: 4px; }
+  .dep-card .dep-mitigation { font-size: 13px; color: var(--text-light); }
+
+  /* ── Risk cards ── */
+  .risk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 16px 0 24px; }
+  .risk-card {
+    background: var(--card-bg); border-radius: 8px; padding: 16px 18px;
+    border: 1px solid var(--border); border-top: 4px solid var(--accent);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .risk-card:nth-child(1) { border-top-color: var(--accent); }
+  .risk-card:nth-child(2) { border-top-color: var(--success); }
+  .risk-card:nth-child(3) { border-top-color: var(--warning); }
+  .risk-card:nth-child(4) { border-top-color: #553c9a; }
+  .risk-card:nth-child(5) { border-top-color: var(--danger); }
+  .risk-card .risk-decision { font-weight: 700; color: var(--primary); font-size: 14px; margin-bottom: 8px; }
+  .risk-card .risk-row { font-size: 13px; margin-bottom: 4px; }
+  .risk-card .risk-label { font-weight: 600; color: var(--text-light); font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .risk-card .risk-rec { background: #f0fff4; border: 1px solid #9ae6b4; color: #276749; font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 5px; margin-top: 8px; }
+
+  /* ── Team allocation table ── */
+  .team-table th:first-child { width: 160px; }
+  .team-table th:nth-child(2) { width: 130px; }
+  .role-cell {
+    font-size: 12px; border-radius: 4px; padding: 6px 8px;
+    line-height: 1.4;
+  }
+  .role-lead   { background: #faf5ff; color: #553c9a; }
+  .role-be     { background: #ebf8ff; color: #2b6cb0; }
+  .role-fe     { background: #f0fff4; color: #276749; }
+  .role-devops { background: #fffbeb; color: #744210; }
+  .role-qa     { background: #fff5f5; color: #c53030; }
+  .role-empty  { background: #f7fafc; color: #a0aec0; font-size: 11px; text-align: center; }
+
+  /* ── Language badges ── */
+  .lang-badge {
+    display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.3px;
+    padding: 2px 7px; border-radius: 10px; margin: 1px 2px 1px 0; white-space: nowrap;
+  }
+  .lang-py { background: #fef3c7; color: #92400e; }
+  .lang-js { background: #fef9c3; color: #713f12; }
+  .lang-go { background: #dbeafe; color: #1e3a8a; }
+  .lang-rs { background: #fee2e2; color: #7f1d1d; }
+
+  /* ── Language strategy cards ── */
+  .lang-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin: 20px 0 28px; }
+  .lang-card {
+    background: var(--card-bg); border-radius: 10px; padding: 18px 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07); border: 1px solid var(--border);
+    border-top: 4px solid var(--accent);
+  }
+  .lang-card.lc-py { border-top-color: #d97706; }
+  .lang-card.lc-js { border-top-color: #ca8a04; }
+  .lang-card.lc-go { border-top-color: #2563eb; }
+  .lang-card.lc-rs { border-top-color: #dc2626; }
+  .lang-card .lc-name  { font-size: 16px; font-weight: 800; margin-bottom: 4px; }
+  .lang-card.lc-py .lc-name { color: #d97706; }
+  .lang-card.lc-js .lc-name { color: #ca8a04; }
+  .lang-card.lc-go .lc-name { color: #2563eb; }
+  .lang-card.lc-rs .lc-name { color: #dc2626; }
+  .lang-card .lc-where { font-size: 12px; color: var(--text-light); margin-bottom: 8px; }
+  .lang-card .lc-why   { font-size: 13px; color: var(--text); }
+
+  /* ── Why multi-language callout list ── */
+  .why-list { list-style: none; padding: 0; margin: 16px 0; }
+  .why-list li {
+    padding: 12px 16px; border-radius: 8px; margin-bottom: 10px;
+    font-size: 14px; border-left: 4px solid transparent;
+  }
+  .why-list li.why-py { background: #fffbeb; border-left-color: #d97706; }
+  .why-list li.why-go { background: #eff6ff; border-left-color: #2563eb; }
+  .why-list li.why-rs { background: #fef2f2; border-left-color: #dc2626; }
+  .why-list li.why-js { background: #fefce8; border-left-color: #ca8a04; }
+  .why-list li strong  { font-weight: 700; }
+
+  /* ── Gantt / pre ── */
+  pre {
+    background: #1e2a3a;
+    color: #e2e8f0;
+    padding: 22px 26px;
+    border-radius: 8px;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-x: auto;
+    margin: 16px 0 20px;
+    white-space: pre;
+  }
+
+  /* ── Table of contents ── */
+  .toc {
+    background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: 10px; padding: 24px 28px;
+    margin: 0 0 36px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+  .toc h3 { margin: 0 0 14px; font-size: 15px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-light); }
+  .toc ol { padding-left: 20px; margin: 0; }
+  .toc li { margin-bottom: 6px; font-size: 14px; }
+  .toc a { color: var(--accent); text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+
+  /* ── Back to top ── */
+  .back-to-top {
+    position: fixed; bottom: 28px; right: 28px;
+    background: var(--primary); color: white;
+    border: none; border-radius: 50%; width: 44px; height: 44px;
+    font-size: 20px; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    display: flex; align-items: center; justify-content: center;
+    text-decoration: none; transition: background 0.2s, transform 0.2s;
+    opacity: 0; z-index: 200;
+  }
+  .back-to-top.visible { opacity: 1; }
+  .back-to-top:hover { background: var(--accent); transform: translateY(-2px); }
+
+  /* ── Print ── */
+  @media print {
+    .back-to-top { display: none; }
+    .page-header { padding: 20px 32px; }
+    .content { padding: 24px 32px; }
+    pre { background: #f0f0f0; color: #222; }
+    .toc { break-inside: avoid; }
+    .phase-header { break-inside: avoid; }
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .page-header { padding: 24px 20px; }
+    .content { padding: 24px 16px 80px; }
+    .page-header h1 { font-size: 20px; }
+    .stat-grid, .stat-grid-4 { grid-template-columns: 1fr 1fr; }
+    .dep-grid, .risk-grid, .lang-grid { grid-template-columns: 1fr; }
+    .phase-header { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body id="top">
+
+<header class="page-header">
+  <h1>AI Exam Engine — Task Breakdown &amp; Time Estimation</h1>
+  <div class="meta">Date: March 29, 2026 &nbsp;|&nbsp; Tech Stack: PostgreSQL · MongoDB · Redis · OCR Platform · MiniMax (optional) &nbsp;|&nbsp; Languages: Python · JavaScript · Golang · Rust</div>
+</header>
+
+<div class="content">
+
+  <!-- TOC -->
+  <nav class="toc">
+    <h3>Table of Contents</h3>
+    <ol>
+      <li><a href="#architecture">Architecture Decisions</a></li>
+      <li><a href="#language-strategy">Language Strategy</a></li>
+      <li><a href="#tasks">Task Breakdown</a>
+        <ol>
+          <li><a href="#month12">Month 1–2: Knowledge Base (Week 1–8)</a></li>
+          <li><a href="#month34">Month 3–4: Content Generator (Week 9–16)</a></li>
+          <li><a href="#integration">Parallel Track: LMS Integration (Week 5–14)</a></li>
+          <li><a href="#infra">Parallel Track: Infrastructure &amp; Deployment (Week 9–16)</a></li>
+        </ol>
+      </li>
+      <li><a href="#timeline">Time Summary</a></li>
+      <li><a href="#gantt">Gantt View</a></li>
+      <li><a href="#team">Team Allocation</a></li>
+      <li><a href="#risks">Risk vs Time Trade-offs</a></li>
+      <li><a href="#dependencies">Dependencies &amp; Blockers</a></li>
+      <li><a href="#effort">Total Effort Estimation</a></li>
+    </ol>
+  </nav>
+
+  <!-- ═══════════════════════════════════════════
+       ARCHITECTURE DECISIONS
+  ════════════════════════════════════════════ -->
+  <h2 id="architecture">Architecture Decisions</h2>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Component</th>
+          <th>Technology</th>
+          <th>Language</th>
+          <th>Why</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Structured data</strong></td>
+          <td>PostgreSQL</td>
+          <td>—</td>
+          <td>Users, courses, exams, scores, permissions, band levels — relational data with strong consistency</td>
+        </tr>
+        <tr>
+          <td><strong>Knowledge Base storage</strong></td>
+          <td>MongoDB</td>
+          <td>—</td>
+          <td>Flexible schema for diverse IELTS materials (passages, questions, vocabulary, audio refs). Full-text search. Easy to evolve schema as content types grow</td>
+        </tr>
+        <tr>
+          <td><strong>Cache &amp; Queue</strong></td>
+          <td>Redis</td>
+          <td>—</td>
+          <td>Session management, job queue (document migration, AI generation), exam caching, rate limiting</td>
+        </tr>
+        <tr>
+          <td><strong>OCR</strong></td>
+          <td>External platform (Google Vision / AWS Textract) OR self-hosted (PaddleOCR)</td>
+          <td><span class="lang-badge lang-py">Python</span></td>
+          <td>Paper document scanning. Evaluate build vs buy during Phase 0</td>
+        </tr>
+        <tr>
+          <td><strong>AI — Content Generation</strong></td>
+          <td>Claude API + GPT-4o mini</td>
+          <td><span class="lang-badge lang-py">Python</span></td>
+          <td>Primary: exam/quiz generation, evaluation, scoring</td>
+        </tr>
+        <tr>
+          <td><strong>AI — Extension</strong></td>
+          <td>MiniMax model</td>
+          <td><span class="lang-badge lang-py">Python</span></td>
+          <td>Optional: Writing feedback, Speaking evaluation, custom fine-tuned tasks if Claude/GPT insufficient</td>
+        </tr>
+        <tr>
+          <td><strong>Document Parsing</strong></td>
+          <td>openpyxl, python-docx</td>
+          <td><span class="lang-badge lang-py">Python</span></td>
+          <td>Excel/Word/Google Sheets migration — deterministic, no AI needed</td>
+        </tr>
+        <tr>
+          <td><strong>API Gateway &amp; Services</strong></td>
+          <td>FastAPI / Express.js</td>
+          <td><span class="lang-badge lang-py">Python</span> <span class="lang-badge lang-js">JS</span></td>
+          <td>REST APIs, webhook handlers, real-time events</td>
+        </tr>
+        <tr>
+          <td><strong>Core Processing Engine</strong></td>
+          <td>Custom engine</td>
+          <td><span class="lang-badge lang-go">Golang</span> <span class="lang-badge lang-rs">Rust</span></td>
+          <td>High-performance: batch processing, scoring engine, search indexing, concurrent job execution. Rust for the most performance-critical paths (parsing, scoring)</td>
+        </tr>
+        <tr>
+          <td><strong>Frontend</strong></td>
+          <td>React / Next.js</td>
+          <td><span class="lang-badge lang-js">JavaScript</span></td>
+          <td>Teacher review UI, admin dashboards, embeddable components</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       LANGUAGE STRATEGY
+  ════════════════════════════════════════════ -->
+  <h2 id="language-strategy">Language Strategy</h2>
+
+  <div class="lang-grid">
+    <div class="lang-card lc-py">
+      <div class="lc-name">Python</div>
+      <div class="lc-where">AI/ML layer · OCR · Document parsing · Prompt engineering</div>
+      <div class="lc-why">Best AI/ML ecosystem (LangChain, OpenAI SDK, etc.)</div>
+    </div>
+    <div class="lang-card lc-js">
+      <div class="lc-name">JavaScript</div>
+      <div class="lc-where">API services · Frontend · Real-time features</div>
+      <div class="lc-why">Fast development, React ecosystem, SSR with Next.js</div>
+    </div>
+    <div class="lang-card lc-go">
+      <div class="lc-name">Golang</div>
+      <div class="lc-where">Batch processing · Job workers · Data pipelines · Concurrent operations</div>
+      <div class="lc-why">Excellent concurrency, fast compilation, low memory footprint</div>
+    </div>
+    <div class="lang-card lc-rs">
+      <div class="lc-name">Rust</div>
+      <div class="lc-where">Scoring engine · Search indexing · Parsing hot paths · Performance-critical core</div>
+      <div class="lc-why">Zero-cost abstractions, memory safety, maximum throughput</div>
+    </div>
+  </div>
+
+  <hr>
+
+  <!-- ═══════════════════════════════════════════
+       TASK BREAKDOWN
+  ════════════════════════════════════════════ -->
+  <h2 id="tasks">Task Breakdown</h2>
+
+  <!-- ─── MONTH 1-2: KNOWLEDGE BASE ─── -->
+  <div class="phase-header" id="month12">
+    <span class="phase-badge m12">Month 1–2</span>
+    <div class="phase-title">Knowledge Base</div>
+    <div class="phase-weeks">Week 1–8</div>
+  </div>
+
+  <!-- Week 1-2 -->
+  <div class="sub-label">Week 1–2: Setup + Document Migration Start</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Task</th><th>Description</th><th>Est.</th><th>Owner</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1.1</td>
+          <td><strong>Project scaffolding + DB schemas</strong></td>
+          <td>Monorepo, Docker Compose, CI/CD, PostgreSQL + MongoDB + Redis schemas</td>
+          <td>3d</td>
+          <td>DevOps + Go/Rust Dev</td>
+        </tr>
+        <tr>
+          <td>1.2</td>
+          <td><strong>Auth &amp; RBAC</strong></td>
+          <td>JWT auth, role-based access, per-center permission scoping</td>
+          <td>2d</td>
+          <td>JS Dev</td>
+        </tr>
+        <tr>
+          <td>1.3</td>
+          <td><strong>File upload service</strong></td>
+          <td>Upload endpoint (Excel, Word, PDF, images), validation, store originals</td>
+          <td>1d</td>
+          <td>Python Dev</td>
+        </tr>
+        <tr>
+          <td>1.4</td>
+          <td><strong>Excel + Word parsers</strong></td>
+          <td>Parse .xlsx (openpyxl) + .docx (python-docx), handle merged cells, tables, formatting</td>
+          <td>3d</td>
+          <td>Python Dev</td>
+        </tr>
+        <tr>
+          <td>1.5</td>
+          <td><strong>Google Sheets parser</strong></td>
+          <td>Google Sheets API integration — fetch and parse shared spreadsheets</td>
+          <td>1d</td>
+          <td>Python Dev</td>
+        </tr>
+        <tr>
+          <td>1.6</td>
+          <td><strong>OCR platform evaluation + integration</strong></td>
+          <td>Test Google Vision vs PaddleOCR on sample materials. Integrate chosen option</td>
+          <td>3d</td>
+          <td>Python Dev + Lead</td>
+        </tr>
+        <tr class="total-row">
+          <td colspan="3"><strong>Week 1–2 Total</strong></td>
+          <td colspan="2"><strong>2 weeks</strong></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Week 3-5 -->
+  <div class="sub-label">Week 3–5: Classification + Knowledge Base Core</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Task</th><th>Description</th><th>Est.</th><th>Owner</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1.7</td>
+          <td><strong>Content structure mapper</strong></td>
+          <td>Map parsed content → KB schema: identify question types, extract Q&amp;A pairs, passages, vocabulary</td>
+          <td>3d</td>
+          <td>Python Dev</td>
+        </tr>
+        <tr>
+          <td>1.8</td>
+          <td><strong>Auto-classification + band detection</strong></td>
+          <td>AI-powered: classify by skill (R/L/W/S), detect band level, tag topic</td>
+          <td>2d</td>
+          <td>Python Dev</td>
+        </tr>
+        <tr>
+          <td>1.9</td>
+          <td><strong>AI confidence scoring</strong></td>
+          <td>Score each item (0–100%). Route: ≥95% auto-approve, &lt;95% flag for review</td>
+          <td>1d</td>
+          <td>Python Dev</td>
+        </tr>
+        <tr>
+          <td>1.10</td>
+          <td><strong>OCR post-processing + pipeline</strong></td>
+          <td>Text cleanup, layout detection, feed OCR output into classification pipeline</td>
+          <td>2d</td>
+          <td>Python Dev</td>
+        </tr>
+        <tr>
+          <td>1.11</td>
+          <td><strong>Job queue (Redis/Bull)</strong></td>
+          <td>Batch import jobs, progress tracking, retry logic, priority queue</td>
+          <td>2d</td>
+          <td>Go/Rust Dev</td>
+        </tr>
+        <tr>
+          <td>1.12</td>
+          <td><strong>MongoDB CRUD + search</strong></td>
+          <td>Create/read/update/delete materials. Full-text search. Filter by skill/band/topic</td>
+          <td>3d</td>
+          <td>Go/Rust Dev</td>
+        </tr>
+        <tr>
+          <td>1.13</td>
+          <td><strong>Knowledge Base API</strong></td>
+          <td>RESTful API for all KB operations. Pagination, filtering, bulk ops</td>
+          <td>2d</td>
+          <td>JS Dev</td>
+        </tr>
+        <tr class="total-row">
+          <td colspan="3"><strong>Week 3–5 Total</strong></td>
+          <td colspan="2"><strong>3 weeks</strong></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Week 6-8 -->
+  <div class="sub-label">Week 6–8: UI + Testing + Polish</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Task</th><th>Description</th><th>Est.</th><th>Owner</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1.14</td>
+          <td><strong>Human review queue UI</strong></td>
+          <td>Review flagged items, correct classification, approve/reject. Bulk operations</td>
+          <td>3d</td>
+          <td>JS Dev</td>
+        </tr>
+        <tr>
+          <td>1.15</td>
+          <td><strong>Material browser UI</strong></td>
+          <td>Browse, search, filter, preview materials. Grid + detail view</td>
+          <td>3d</td>
+          <td>JS Dev</td>
+        </tr>
+        <tr>
+          <td>1.16</td>
+          <td><strong>Import dashboard</strong></td>
+          <td>Upload progress, batch status, review queue stats, import history</td>
+          <td>2d</td>
+          <td>JS Dev</td>
+        </tr>
+        <tr>
+          <td>1.17</td>
+          <td><strong>KB unit + integration tests</strong></td>
+          <td>Parser tests, classification accuracy tests, API tests, end-to-end import flow</td>
+          <td>3d</td>
+          <td>QA + all</td>
+        </tr>
+        <tr>
+          <td>1.18</td>
+          <td><strong>Performance tuning</strong></td>
+          <td>Batch import optimization (Go workers), search indexing, caching</td>
+          <td>2d</td>
+          <td>Go/Rust Dev</td>
+        </tr>
+        <tr>
+          <td>1.19</td>
+          <td><strong>Bug fixes + polish</strong></td>
+          <td>Address issues from internal testing</td>
+          <td>2d</td>
+          <td>All</td>
+        </tr>
+        <tr class="total-row">
+          <td colspan="3"><strong>Week 6–8 Total</strong></td>
+          <td colspan="2"><strong>3 weeks</strong></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout callout-success">
+    <strong>Month 1–2 Deliverable:</strong> Working Knowledge Base — upload Excel/Word/scans → auto-classify → confidence scoring → human review → searchable index.
+  </div>
+  <span class="phase-total green">Knowledge Base Total: 8 weeks</span>
+
+  <hr>
+
+  <!-- ─── MONTH 3-4: CONTENT GENERATOR ─── -->
+  <div class="phase-header" id="month34">
+    <span class="phase-badge m34">Month 3–4</span>
+    <div class="phase-title">Content Generator</div>
+    <div class="phase-weeks">Week 9–16</div>
+  </div>
+
+  <!-- Week 9-11 -->
+  <div class="sub-label green">Week 9–11: AI Generation Engine</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Task</th><th>Description</th><th>Est.</th><th>Owner</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>2.1</td>
+          <td><strong>Prompt engineering framework</strong></td>
+          <td>Template system for content types (quiz, exam, reading, writing, speaking). Variable injection. Version control</td>
+          <td>2d</td>
+          <td>Python Dev + Lead</td>
+        </tr>
+        <tr>
+          <td>2.2</td>
+          <td><strong>KB retrieval layer (RAG)</strong></td>
+          <td>Query Knowledge Base for relevant materials by skill + band + topic. Context building for AI prompts</td>
+          <td>2d</td>
+          <td>Python Dev</td>
+        </tr>
+        <tr>
+          <td>2.3</td>
+          <td><strong>Quiz generator</strong></td>
+          <td>Generate MCQ, T/F, matching, fill-blank from KB materials. Band-appropriate</td>
+          <td>2d</td>
+          <td>Python Dev</td>
+        </tr>
+        <tr>
+          <td>2.4</td>
+          <td><strong>Reading test generator</strong></td>
+          <td>Generate passages + question sets. Multiple question types per passage</td>
+          <td>2d</td>
+          <td>Python Dev</td>
+        </tr>
+        <tr>
+          <td>2.5</td>
+          <td><strong>Writing + Speaking generators</strong></td>
+          <td>Task 1/2 prompts with model answers. Part 1/2/3 speaking topics with responses</td>
+          <td>2d</td>
+          <td>Python Dev</td>
+        </tr>
+        <tr>
+          <td>2.6</td>
+          <td><strong>Vocabulary quiz + mock test assembler</strong></td>
+          <td>Contextualized vocab tests. Full IELTS mock assembly (R/L/W/S balanced)</td>
+          <td>2d</td>
+          <td>Python Dev</td>
+        </tr>
+        <tr>
+          <td>2.7</td>
+          <td><strong>MiniMax integration</strong></td>
+          <td>Writing feedback, Speaking evaluation. Fallback if Claude/GPT quality insufficient</td>
+          <td>2d</td>
+          <td>Python Dev</td>
+        </tr>
+        <tr class="total-row">
+          <td colspan="3"><strong>Week 9–11 Total</strong></td>
+          <td colspan="2"><strong>3 weeks</strong></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Week 12-13 -->
+  <div class="sub-label green">Week 12–13: Quality Control + Review</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Task</th><th>Description</th><th>Est.</th><th>Owner</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>2.8</td>
+          <td><strong>AI confidence scoring (generation)</strong></td>
+          <td>Score generated content quality. Flag low-confidence items</td>
+          <td>1d</td>
+          <td>Python Dev</td>
+        </tr>
+        <tr>
+          <td>2.9</td>
+          <td><strong>Teacher review workflow UI</strong></td>
+          <td>Review AI-generated exams, approve/edit/reject. Side-by-side with source materials</td>
+          <td>3d</td>
+          <td>JS Dev</td>
+        </tr>
+        <tr>
+          <td>2.10</td>
+          <td><strong>Exam preview + testing</strong></td>
+          <td>Teacher takes generated exam as student would. Verify before publishing</td>
+          <td>2d</td>
+          <td>JS Dev</td>
+        </tr>
+        <tr>
+          <td>2.11</td>
+          <td><strong>Content versioning</strong></td>
+          <td>Track versions, rollback capability</td>
+          <td>1d</td>
+          <td>Go/Rust Dev</td>
+        </tr>
+        <tr>
+          <td>2.12</td>
+          <td><strong>Permission system</strong></td>
+          <td>Per-center access control, usage limits, approval workflow config, usage tracking</td>
+          <td>2d</td>
+          <td>Go/Rust Dev</td>
+        </tr>
+        <tr>
+          <td>2.13</td>
+          <td><strong>Admin permission UI</strong></td>
+          <td>HQ admin: manage center permissions, view usage, set limits</td>
+          <td>1d</td>
+          <td>JS Dev</td>
+        </tr>
+        <tr class="total-row">
+          <td colspan="3"><strong>Week 12–13 Total</strong></td>
+          <td colspan="2"><strong>2 weeks</strong></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Week 14-16 -->
+  <div class="sub-label green">Week 14–16: Evaluation + Scoring + Launch</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Task</th><th>Description</th><th>Est.</th><th>Owner</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>2.14</td>
+          <td><strong>Auto-scoring engine</strong></td>
+          <td>Instant scoring for MCQ, T/F, matching, fill-blank. Band estimation (Rust for performance)</td>
+          <td>2d</td>
+          <td>Go/Rust Dev</td>
+        </tr>
+        <tr>
+          <td>2.15</td>
+          <td><strong>AI-assisted Writing scoring</strong></td>
+          <td>Claude/MiniMax: analyze writing, suggest band score + feedback by IELTS criteria</td>
+          <td>2d</td>
+          <td>Python Dev</td>
+        </tr>
+        <tr>
+          <td>2.16</td>
+          <td><strong>AI-assisted Speaking scoring</strong></td>
+          <td>MiniMax/Claude: analyze transcribed responses, suggest band by criteria</td>
+          <td>2d</td>
+          <td>Python Dev</td>
+        </tr>
+        <tr>
+          <td>2.17</td>
+          <td><strong>Band progression tracker</strong></td>
+          <td>Track student band over time per skill. Trends, history</td>
+          <td>1d</td>
+          <td>Go/Rust Dev</td>
+        </tr>
+        <tr>
+          <td>2.18</td>
+          <td><strong>Adaptive recommendations</strong></td>
+          <td>Recommend next focus area based on scores. Rule-based MVP</td>
+          <td>1d</td>
+          <td>Python Dev</td>
+        </tr>
+        <tr>
+          <td>2.19</td>
+          <td><strong>Student results dashboard</strong></td>
+          <td>Band progression chart, skill breakdown, AI recommendations</td>
+          <td>2d</td>
+          <td>JS Dev</td>
+        </tr>
+        <tr>
+          <td>2.20</td>
+          <td><strong>Integration + E2E testing</strong></td>
+          <td>Full pipeline: import → KB → generate → score → results. With Core LMS team</td>
+          <td>3d</td>
+          <td>QA + all</td>
+        </tr>
+        <tr>
+          <td>2.21</td>
+          <td><strong>UAT with pilot center</strong></td>
+          <td>Real teachers, real materials, real exams. Collect feedback</td>
+          <td>3d</td>
+          <td>All</td>
+        </tr>
+        <tr>
+          <td>2.22</td>
+          <td><strong>Bug fixes + deploy</strong></td>
+          <td>Fix critical issues, deploy to all centers</td>
+          <td>2d</td>
+          <td>All</td>
+        </tr>
+        <tr class="total-row">
+          <td colspan="3"><strong>Week 14–16 Total</strong></td>
+          <td colspan="2"><strong>3 weeks</strong></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout callout-success">
+    <strong>Month 3–4 Deliverable:</strong> Working Content Generator — teachers request exams, AI generates from Knowledge Base, review workflow, auto-scoring, band progression. Full system live.
+  </div>
+  <span class="phase-total green">Content Generator Total: 8 weeks</span>
+
+  <hr>
+
+  <!-- ─── PARALLEL: LMS INTEGRATION ─── -->
+  <div class="phase-header" id="integration">
+    <span class="phase-badge intg">Integration</span>
+    <div class="phase-title">Parallel Track: LMS Integration</div>
+    <div class="phase-weeks">Week 5–14 (part-time)</div>
+  </div>
+
+  <p><em>JS Dev + Go/Rust Dev handle this alongside main phases.</em></p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Task</th><th>Description</th><th>Est.</th><th>Owner</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>3.1</td>
+          <td><strong>Integration API design</strong></td>
+          <td>Define API contract with Core LMS team. Endpoints for materials, exams, scores, students</td>
+          <td>2d</td>
+          <td>Lead</td>
+        </tr>
+        <tr>
+          <td>3.2</td>
+          <td><strong>Student + material sync</strong></td>
+          <td>Sync student profiles, enrollment from Core LMS. Push approved KB materials back</td>
+          <td>2d</td>
+          <td>Go/Rust Dev</td>
+        </tr>
+        <tr>
+          <td>3.3</td>
+          <td><strong>Exam delivery API + webhooks</strong></td>
+          <td>Core LMS requests exams → AI Engine returns. Event-driven: exam_created, score_updated</td>
+          <td>2d</td>
+          <td>Go/Rust Dev</td>
+        </tr>
+        <tr>
+          <td>3.4</td>
+          <td><strong>Score sync</strong></td>
+          <td>Push scores, band estimations, progress → Core LMS</td>
+          <td>1d</td>
+          <td>Go/Rust Dev</td>
+        </tr>
+        <tr>
+          <td>3.5</td>
+          <td><strong>Embeddable UI components</strong></td>
+          <td>React components for Core LMS: exam player, review UI, band chart, KB browser</td>
+          <td>3d</td>
+          <td>JS Dev</td>
+        </tr>
+        <tr>
+          <td>3.6</td>
+          <td><strong>Integration testing</strong></td>
+          <td>End-to-end with Core LMS team. Data flow validation</td>
+          <td>2d</td>
+          <td>QA</td>
+        </tr>
+        <tr class="total-row">
+          <td colspan="3"><strong>Integration Total</strong></td>
+          <td colspan="2"><strong>~2 weeks effort</strong> (spread over weeks 5–14)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <hr>
+
+  <!-- ─── PARALLEL: INFRA ─── -->
+  <div class="phase-header" id="infra">
+    <span class="phase-badge infra">Infra</span>
+    <div class="phase-title">Parallel Track: Infrastructure &amp; Deployment</div>
+    <div class="phase-weeks">Week 9–16 (part-time)</div>
+  </div>
+
+  <p><em>DevOps handles this alongside Month 3–4.</em></p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Task</th><th>Description</th><th>Est.</th><th>Owner</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>4.1</td>
+          <td><strong>Docker containerization</strong></td>
+          <td>Dockerfiles for all services (API, workers, OCR). Docker Compose for full stack</td>
+          <td>2d</td>
+          <td>DevOps</td>
+        </tr>
+        <tr>
+          <td>4.2</td>
+          <td><strong>On-premise deployment package</strong></td>
+          <td>One-command deploy script. Environment config. Health checks</td>
+          <td>2d</td>
+          <td>DevOps</td>
+        </tr>
+        <tr>
+          <td>4.3</td>
+          <td><strong>DB migration scripts</strong></td>
+          <td>PostgreSQL + MongoDB migration/seed scripts. Rollback</td>
+          <td>1d</td>
+          <td>DevOps</td>
+        </tr>
+        <tr>
+          <td>4.4</td>
+          <td><strong>Monitoring + backup</strong></td>
+          <td>Prometheus + Grafana. Daily backup (PG + Mongo). Restore tested</td>
+          <td>2d</td>
+          <td>DevOps</td>
+        </tr>
+        <tr>
+          <td>4.5</td>
+          <td><strong>Security hardening</strong></td>
+          <td>SSL/TLS, input validation, rate limiting, audit logging</td>
+          <td>1d</td>
+          <td>DevOps + Lead</td>
+        </tr>
+        <tr>
+          <td>4.6</td>
+          <td><strong>Deploy to 5 centers</strong></td>
+          <td>Run migration, per-center config, verify, staff training</td>
+          <td>3d</td>
+          <td>DevOps + Lead</td>
+        </tr>
+        <tr class="total-row">
+          <td colspan="3"><strong>Infra Total</strong></td>
+          <td colspan="2"><strong>~2 weeks effort</strong> (spread over weeks 9–16)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <hr>
+
+  <!-- ═══════════════════════════════════════════
+       TIME SUMMARY
+  ════════════════════════════════════════════ -->
+  <h2 id="timeline">Time Summary</h2>
+
+  <p><strong>Target: 4 months total = Month 1–2 (Knowledge Base) + Month 3–4 (Content Generator)</strong></p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Phase</th><th>What</th><th>Calendar</th><th>Duration</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Month 1–2: Knowledge Base</strong></td>
+          <td>Setup + Document Migration + OCR + KB Core + KB Testing</td>
+          <td>Week 1–8</td>
+          <td>8 weeks</td>
+        </tr>
+        <tr>
+          <td><strong>Month 3–4: Content Generator</strong></td>
+          <td>AI Generation + Quality Control + Evaluation + Scoring</td>
+          <td>Week 9–16</td>
+          <td>8 weeks</td>
+        </tr>
+        <tr>
+          <td><strong>Parallel: LMS Integration</strong></td>
+          <td>API layer, data sync, webhooks (runs during Month 2–4)</td>
+          <td>Week 5–14</td>
+          <td>10 weeks (part-time)</td>
+        </tr>
+        <tr>
+          <td><strong>Parallel: Infra + Deploy</strong></td>
+          <td>Docker, monitoring, deployment (runs during Month 3–4)</td>
+          <td>Week 9–16</td>
+          <td>8 weeks (part-time)</td>
+        </tr>
+        <tr>
+          <td><strong>Final: UAT + Launch</strong></td>
+          <td>Testing with pilot center, deploy to all centers</td>
+          <td>Week 15–16</td>
+          <td>2 weeks</td>
+        </tr>
+        <tr class="total-row">
+          <td colspan="3"><strong>Total</strong></td>
+          <td><strong>~16 weeks (4 months)</strong></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>How It Fits in 2+2 Months</h3>
+
+  <div class="callout">
+    <strong>Month 1–2 delivers:</strong> A working Knowledge Base — client can upload Excel/Word files and paper scans, see them organized by skill/band/topic, review flagged items, search everything.
+  </div>
+  <div class="callout callout-success">
+    <strong>Month 3–4 delivers:</strong> Content Generator on top of the Knowledge Base — teachers request exams, AI generates, review workflow, scoring, band progression. Full system live.
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       GANTT VIEW
+  ════════════════════════════════════════════ -->
+  <h2 id="gantt">Gantt View</h2>
+
+<pre>
+Week:  1  2  3  4  5  6  7  8  9  10 11 12 13 14 15 16
+       ║══════ MONTH 1-2: KNOWLEDGE BASE ══════║══════ MONTH 3-4: CONTENT GENERATOR ══════║
+
+Setup  ████
+       ├──┤
+
+KB:    Doc Migration + OCR
+       ████████████████████████
+                              ├──┤
+KB:    Core + Search + UI
+          ██████████████████████
+                              ├──┤
+KB:    Testing + Polish
+                        ████████
+
+CG:    AI Generation
+                              ████████████████████
+CG:    Quality Control + Review
+                                    ████████████████
+CG:    Evaluation + Scoring
+                                          ████████████
+CG:    Permissions
+                                                ██████
+
+Integration (parallel)
+                  ████████████████████████████████
+Infra + Deploy (parallel)
+                              ██████████████████████████
+UAT + Launch
+                                                ████████
+</pre>
+
+  <hr>
+
+  <!-- ═══════════════════════════════════════════
+       TEAM ALLOCATION
+  ════════════════════════════════════════════ -->
+  <h2 id="team">Team Allocation</h2>
+
+  <div class="table-wrap">
+    <table class="team-table">
+      <thead>
+        <tr>
+          <th>Role</th>
+          <th>Languages</th>
+          <th>Month 1–2</th>
+          <th>Month 3–4</th>
+          <th>Parallel</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Tech Lead</strong></td>
+          <td>All</td>
+          <td class="role-cell role-lead">Architecture, OCR eval, review, decisions</td>
+          <td class="role-cell role-lead">Prompt eng, AI quality</td>
+          <td class="role-cell role-lead">API contract, security</td>
+        </tr>
+        <tr>
+          <td><strong>Python Dev (AI/ML)</strong></td>
+          <td><span class="lang-badge lang-py">Python</span></td>
+          <td class="role-cell role-be">Doc migration, parsers, OCR, classification</td>
+          <td class="role-cell role-be">AI generators, prompt eng, MiniMax, scoring</td>
+          <td class="role-cell role-empty">—</td>
+        </tr>
+        <tr>
+          <td><strong>Go/Rust Dev (Core)</strong></td>
+          <td><span class="lang-badge lang-go">Go</span> <span class="lang-badge lang-rs">Rust</span></td>
+          <td class="role-cell role-be">Redis/queue setup, batch processing, workers, search</td>
+          <td class="role-cell role-be">Scoring engine, content versioning, permissions</td>
+          <td class="role-cell role-be">Data sync pipelines, exam delivery API</td>
+        </tr>
+        <tr>
+          <td><strong>JS Dev (API + Frontend)</strong></td>
+          <td><span class="lang-badge lang-js">JS/TS</span></td>
+          <td class="role-cell role-fe">Auth, API scaffold, KB UI, review queue UI</td>
+          <td class="role-cell role-fe">Teacher review UI, student dashboard, admin UI</td>
+          <td class="role-cell role-fe">Embeddable components, webhooks</td>
+        </tr>
+        <tr>
+          <td><strong>DevOps</strong></td>
+          <td>Docker, CI/CD</td>
+          <td class="role-cell role-devops">Scaffolding, CI/CD setup</td>
+          <td class="role-cell role-empty">—</td>
+          <td class="role-cell role-devops">Docker, deploy, monitoring, 5-center rollout</td>
+        </tr>
+        <tr>
+          <td><strong>QA</strong></td>
+          <td>—</td>
+          <td class="role-cell role-qa">KB unit + integration tests</td>
+          <td class="role-cell role-qa">CG testing, E2E, UAT</td>
+          <td class="role-cell role-qa">Integration tests with Core LMS</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <hr>
+
+  <!-- ═══════════════════════════════════════════
+       RISK VS TIME TRADE-OFFS
+  ════════════════════════════════════════════ -->
+  <h2 id="risks">Risk vs Time Trade-offs</h2>
+
+  <div class="risk-grid">
+    <div class="risk-card">
+      <div class="risk-decision">OCR</div>
+      <div class="risk-label">Option A (Faster)</div>
+      <div class="risk-row">Use Google Vision API ($)</div>
+      <div class="risk-label">Option B (Better)</div>
+      <div class="risk-row">Self-host PaddleOCR (0 cost, more setup)</div>
+      <div class="risk-rec">Phase 0: evaluate both, decide by Week 2</div>
+    </div>
+    <div class="risk-card">
+      <div class="risk-decision">MiniMax</div>
+      <div class="risk-label">Option A (Faster)</div>
+      <div class="risk-row">Skip in MVP, add later</div>
+      <div class="risk-label">Option B (Better)</div>
+      <div class="risk-row">Integrate in Month 3–4 for Writing/Speaking</div>
+      <div class="risk-rec">Defer to Month 3–4 — only if Claude/GPT quality insufficient</div>
+    </div>
+    <div class="risk-card">
+      <div class="risk-decision">Search</div>
+      <div class="risk-label">Option A (Faster)</div>
+      <div class="risk-row">MongoDB text search (basic)</div>
+      <div class="risk-label">Option B (Better)</div>
+      <div class="risk-row">Elasticsearch (powerful)</div>
+      <div class="risk-rec">MongoDB first, migrate to ES if needed</div>
+    </div>
+    <div class="risk-card">
+      <div class="risk-decision">Adaptive Engine</div>
+      <div class="risk-label">Option A (Faster)</div>
+      <div class="risk-row">Rule-based (simple)</div>
+      <div class="risk-label">Option B (Better)</div>
+      <div class="risk-row">ML-based (complex)</div>
+      <div class="risk-rec">Rule-based MVP, ML in later iteration</div>
+    </div>
+    <div class="risk-card">
+      <div class="risk-decision">Full Mock Test</div>
+      <div class="risk-label">Option A (Faster)</div>
+      <div class="risk-row">Manual assembly</div>
+      <div class="risk-label">Option B (Better)</div>
+      <div class="risk-row">Auto-balanced assembly</div>
+      <div class="risk-rec">Auto-balanced — worth the 2 extra days</div>
+    </div>
+  </div>
+
+  <hr>
+
+  <!-- ═══════════════════════════════════════════
+       DEPENDENCIES & BLOCKERS
+  ════════════════════════════════════════════ -->
+  <h2 id="dependencies">Dependencies &amp; Blockers</h2>
+
+  <div class="dep-grid">
+    <div class="dep-card">
+      <div class="dep-title">Sample IELTS materials from client</div>
+      <div class="dep-blocks">Blocks: Month 1–2 (can't test parsers without real data)</div>
+      <div class="dep-mitigation">Request materials in Phase 0 / Week 1</div>
+    </div>
+    <div class="dep-card">
+      <div class="dep-title">Core LMS API contract</div>
+      <div class="dep-blocks">Blocks: Integration track (Week 5+)</div>
+      <div class="dep-mitigation">Agree on contract by Week 6. Mock API for early development</div>
+    </div>
+    <div class="dep-card">
+      <div class="dep-title">OCR platform decision</div>
+      <div class="dep-blocks">Blocks: Tasks 1.7–1.10 (classification pipeline)</div>
+      <div class="dep-mitigation">Decide by end of Week 2</div>
+    </div>
+    <div class="dep-card">
+      <div class="dep-title">MiniMax API access</div>
+      <div class="dep-blocks">Blocks: Tasks 2.7, 2.15, 2.16</div>
+      <div class="dep-mitigation">Request access early. Claude/GPT as fallback</div>
+    </div>
+    <div class="dep-card">
+      <div class="dep-title">Client hardware specs</div>
+      <div class="dep-blocks">Blocks: Infra track — on-premise deployment</div>
+      <div class="dep-mitigation">Survey centers by Week 8</div>
+    </div>
+  </div>
+
+  <hr>
+
+  <!-- ═══════════════════════════════════════════
+       TOTAL EFFORT ESTIMATION
+  ════════════════════════════════════════════ -->
+  <h2 id="effort">Total Effort Estimation</h2>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Role</th>
+          <th>Languages</th>
+          <th>Month 1–2</th>
+          <th>Month 3–4</th>
+          <th>Parallel</th>
+          <th>Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Python Dev (AI/ML)</strong></td>
+          <td><span class="lang-badge lang-py">Python</span></td>
+          <td>35d (parsers, OCR, classification)</td>
+          <td>25d (generators, scoring, MiniMax)</td>
+          <td>—</td>
+          <td><strong>60d</strong></td>
+        </tr>
+        <tr>
+          <td><strong>Go/Rust Dev (Core)</strong></td>
+          <td><span class="lang-badge lang-go">Go</span> <span class="lang-badge lang-rs">Rust</span></td>
+          <td>15d (queue, workers, search)</td>
+          <td>15d (scoring engine, sync)</td>
+          <td>5d (integration APIs)</td>
+          <td><strong>35d</strong></td>
+        </tr>
+        <tr>
+          <td><strong>JS Dev (API + Frontend)</strong></td>
+          <td><span class="lang-badge lang-js">JS/TS</span></td>
+          <td>20d (auth, APIs, KB UI, review UI)</td>
+          <td>15d (teacher review, dashboard, admin)</td>
+          <td>5d (embeddable components)</td>
+          <td><strong>40d</strong></td>
+        </tr>
+        <tr>
+          <td><strong>DevOps</strong></td>
+          <td>Docker, CI/CD</td>
+          <td>3d (scaffolding)</td>
+          <td>—</td>
+          <td>10d (Docker, deploy, monitoring)</td>
+          <td><strong>13d</strong></td>
+        </tr>
+        <tr>
+          <td><strong>QA</strong></td>
+          <td>—</td>
+          <td>5d (KB testing)</td>
+          <td>5d (CG testing)</td>
+          <td>3d (integration, UAT)</td>
+          <td><strong>13d</strong></td>
+        </tr>
+        <tr>
+          <td><strong>Tech Lead</strong></td>
+          <td>All</td>
+          <td>8d (arch, OCR eval, review)</td>
+          <td>8d (prompt eng, quality)</td>
+          <td>4d (API contract, security)</td>
+          <td><strong>20d</strong></td>
+        </tr>
+        <tr class="total-row">
+          <td colspan="2"><strong>Total</strong></td>
+          <td><strong>86d</strong></td>
+          <td><strong>68d</strong></td>
+          <td><strong>27d</strong></td>
+          <td><strong>~181 person-days</strong></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout">
+    With a team of 5–6 people working in parallel: <strong>16 calendar weeks (4 months)</strong>.
+  </div>
+
+  <h3>Why Multi-Language?</h3>
+
+  <ul class="why-list">
+    <li class="why-py"><strong>Python</strong> for AI/ML — no compromise on ecosystem (LangChain, OpenAI SDK, HuggingFace, PaddleOCR)</li>
+    <li class="why-go"><strong>Go</strong> for concurrent operations — batch processing 1000s of documents, job workers, data pipelines</li>
+    <li class="why-rs"><strong>Rust</strong> for the hot path — scoring engine processes exam results in microseconds, not milliseconds. Search indexing at scale.</li>
+    <li class="why-js"><strong>JavaScript</strong> for rapid UI development — React ecosystem, SSR, real-time features</li>
+  </ul>
+
+</div>
+
+<!-- Back to top -->
+<a href="#top" class="back-to-top" id="backToTop" title="Back to top">&#8679;</a>
+
+<script>
+  const btn = document.getElementById('backToTop');
+  window.addEventListener('scroll', () => {
+    btn.classList.toggle('visible', window.scrollY > 300);
+  });
+</script>
+
+</body>
+</html>

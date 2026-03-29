@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cost Estimation: AI Exam Engine + LMS Integration</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --primary: #1a365d;
+    --accent: #2b6cb0;
+    --accent-light: #bee3f8;
+    --success: #38a169;
+    --warning: #d69e2e;
+    --danger: #e53e3e;
+    --bg: #f7fafc;
+    --text: #2d3748;
+    --text-light: #718096;
+    --card-bg: #ffffff;
+    --border: #e2e8f0;
+  }
+  body {
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+  }
+
+  .page-header {
+    background: var(--primary);
+    color: white;
+    padding: 32px 48px;
+    border-bottom: 4px solid var(--accent);
+  }
+  .page-header h1 { font-size: 28px; font-weight: 800; color: white; margin-bottom: 6px; }
+  .page-header .meta { font-size: 13px; opacity: 0.75; margin-top: 4px; }
+
+  .content { max-width: 960px; margin: 0 auto; padding: 48px 24px 80px; }
+
+  h2 {
+    font-size: 22px; font-weight: 700; color: var(--primary);
+    margin: 40px 0 16px; padding-bottom: 10px;
+    border-bottom: 3px solid var(--accent);
+  }
+  h3 { font-size: 17px; font-weight: 600; color: var(--accent); margin: 24px 0 10px; }
+  p { margin-bottom: 12px; font-size: 15px; }
+  strong { color: var(--primary); }
+  hr { border: none; border-top: 1px solid var(--border); margin: 32px 0; }
+  ul, ol { padding-left: 24px; margin-bottom: 12px; }
+  li { margin-bottom: 6px; font-size: 15px; }
+
+  .table-wrap { overflow-x: auto; margin: 16px 0; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+  table { width: 100%; border-collapse: collapse; background: var(--card-bg); }
+  th {
+    background: var(--primary); color: white;
+    padding: 11px 14px; text-align: left;
+    font-size: 13px; font-weight: 600;
+  }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 14px; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) td { background: #f8fafc; }
+  .total-row td { font-weight: 700; background: #ebf8ff !important; color: var(--primary); }
+
+  /* Stat cards */
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 20px 0; }
+  .stat-card {
+    background: var(--card-bg); border-radius: 10px; padding: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07); border: 1px solid var(--border);
+    text-align: center; border-top: 4px solid var(--accent);
+  }
+  .stat-card.stat-green { border-top-color: var(--success); }
+  .stat-card.stat-warning { border-top-color: var(--warning); }
+  .stat-card.stat-danger { border-top-color: var(--danger); }
+  .stat-card .num { font-size: 26px; font-weight: 800; color: var(--accent); line-height: 1.2; }
+  .stat-card.stat-green .num { color: var(--success); }
+  .stat-card.stat-warning .num { color: var(--warning); }
+  .stat-card.stat-danger .num { color: var(--danger); }
+  .stat-card .lbl { font-size: 12px; color: var(--text-light); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .stat-card .sub { font-size: 11px; color: var(--text-light); margin-top: 3px; }
+
+  /* Callouts */
+  .callout {
+    background: #ebf8ff; border-left: 4px solid var(--accent);
+    padding: 14px 18px; border-radius: 0 8px 8px 0;
+    margin: 16px 0; font-size: 14px;
+  }
+  .callout-success { background: #f0fff4; border-left-color: var(--success); }
+  .callout-warning { background: #fffbeb; border-left-color: var(--warning); }
+
+  /* Code / ASCII */
+  pre {
+    background: #1e2a3a;
+    color: #e2e8f0;
+    padding: 20px 24px;
+    border-radius: 8px;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-x: auto;
+    margin: 16px 0;
+    white-space: pre;
+  }
+
+  /* Scope deliverable cards */
+  .scope-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 20px 0; }
+  .scope-card {
+    background: var(--card-bg); border-radius: 10px; padding: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07); border: 1px solid var(--border);
+    border-top: 4px solid var(--accent);
+  }
+  .scope-card:nth-child(2) { border-top-color: var(--success); }
+  .scope-card:nth-child(3) { border-top-color: var(--warning); }
+  .scope-num { font-size: 13px; font-weight: 700; color: var(--text-light); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .scope-title { font-size: 15px; font-weight: 700; color: var(--primary); margin-bottom: 8px; }
+  .scope-desc { font-size: 13px; color: var(--text); line-height: 1.6; }
+
+  /* Questions list */
+  .questions-list {
+    background: var(--card-bg); border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07); border: 1px solid var(--border); overflow: hidden;
+  }
+  .question-item {
+    display: flex; align-items: flex-start; gap: 14px;
+    padding: 14px 18px; border-bottom: 1px solid var(--border); font-size: 14px;
+  }
+  .question-item:last-child { border-bottom: none; }
+  .q-num {
+    flex-shrink: 0; width: 26px; height: 26px;
+    background: var(--accent); color: white; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; margin-top: 1px;
+  }
+
+  .back-to-top {
+    position: fixed; bottom: 28px; right: 28px;
+    background: var(--primary); color: white;
+    border: none; border-radius: 50%; width: 44px; height: 44px;
+    font-size: 20px; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    display: flex; align-items: center; justify-content: center;
+    text-decoration: none; transition: background 0.2s, transform 0.2s;
+    opacity: 0; z-index: 200;
+  }
+  .back-to-top.visible { opacity: 1; }
+  .back-to-top:hover { background: var(--accent); transform: translateY(-2px); }
+
+  @media print {
+    .back-to-top { display: none; }
+    .page-header { padding: 20px 32px; }
+    .content { padding: 24px 32px; }
+    pre { background: #f0f0f0; color: #222; }
+  }
+  @media (max-width: 640px) {
+    .page-header { padding: 24px 20px; }
+    .content { padding: 24px 16px 60px; }
+    .page-header h1 { font-size: 20px; }
+    .stat-grid { grid-template-columns: 1fr; }
+    .scope-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page-header" id="top">
+  <h1>Cost Estimation: AI Exam Engine + LMS Integration</h1>
+  <div class="meta">Client: [IELTS Center Chain] &nbsp;|&nbsp; Date: March 29, 2026 &nbsp;|&nbsp; Version: 4.0</div>
+</div>
+
+<div class="content">
+
+  <!-- ── Scope ── -->
+  <h2>Scope of Work</h2>
+  <p>We are building <strong>2 things</strong> and integrating them with the Core LMS:</p>
+
+  <div class="scope-grid">
+    <div class="scope-card" style="border-left: 4px solid #7c3aed;">
+      <div class="scope-num">Deliverable 1</div>
+      <div class="scope-title">AI Exam Engine</div>
+      <div class="scope-desc">Contains two sub-modules:
+        <ul style="margin-top:8px;padding-left:16px;font-size:13px;">
+          <li><strong>Knowledge Base</strong>: OCR + Document Migration (Excel/Word/Sheets &rarr; structured database). AI confidence scoring (95%+ auto, below = human review).</li>
+          <li><strong>Content Generator</strong>: Reads Knowledge Base &rarr; generates exams, quizzes, exercises by band level. Teacher review workflow. Per-center permission control. Evaluation &amp; scoring.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="scope-card">
+      <div class="scope-num">Deliverable 2</div>
+      <div class="scope-title">LMS Integration</div>
+      <div class="scope-desc">Connect AI Exam Engine (Knowledge Base + Content Generator) with the Core LMS modules (Core LMS, Learning Platform, Multi-Center System). API layer, data sync, UI embedding.</div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <strong>Out of scope:</strong> Core LMS, Learning Platform, Multi-Center System.
+  </div>
+
+  <hr>
+
+  <!-- ── Section 1: Dev Cost ── -->
+  <h2>1. Development Cost (Build Phase)</h2>
+
+  <h3>MVP — 4-6 Months | Team: 5-7 People</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Deliverable</th><th>What's Included</th><th>Timeline</th><th>Cost (USD)</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>AI Exam Engine</strong> (both sub-modules)</td>
+          <td>
+            <em>Knowledge Base sub-module:</em> Document Migration (Excel/Word/Sheets parser), OCR pipeline, structured indexing, AI confidence scoring, human review queue, search<br>
+            <em>Content Generator sub-module:</em> Content generation (exams, quizzes, exercises), band level matching (3.0–8.5), teacher review workflow, per-center permission control, evaluation &amp; scoring, adaptive recommendations
+          </td>
+          <td>8 weeks</td>
+          <td>$30,000–44,000<br><small>($15K–22K each sub-module)</small></td>
+        </tr>
+        <tr>
+          <td><strong>LMS Integration</strong></td>
+          <td>API layer for LMS connection, data sync (materials, scores, student progress), UI components for embedding in existing LMS, webhook/event system</td>
+          <td>4 weeks</td>
+          <td>$8,000–14,000</td>
+        </tr>
+        <tr>
+          <td>Infrastructure &amp; DevOps</td>
+          <td>CI/CD, Docker packaging, monitoring, deployment scripts</td>
+          <td>3 weeks</td>
+          <td>$5,000–8,000</td>
+        </tr>
+        <tr>
+          <td>Testing &amp; QA</td>
+          <td>Unit tests, integration, API testing, UAT</td>
+          <td>4 weeks</td>
+          <td>$5,000–8,000</td>
+        </tr>
+        <tr class="total-row">
+          <td><strong>Total</strong></td>
+          <td></td>
+          <td><strong>4–6 months</strong></td>
+          <td><strong>$48,000–74,000</strong></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="stat-grid">
+    <div class="stat-card stat-danger">
+      <div class="num">$48K–74K</div>
+      <div class="lbl">MVP Build Cost</div>
+      <div class="sub">4–6 months, 5–7 people</div>
+    </div>
+    <div class="stat-card stat-warning">
+      <div class="num">62%</div>
+      <div class="lbl">Core IP Cost</div>
+      <div class="sub">AI Exam Engine (both sub-modules)</div>
+    </div>
+    <div class="stat-card">
+      <div class="num">17%</div>
+      <div class="lbl">Integration Cost</div>
+      <div class="sub">Standard engineering task</div>
+    </div>
+  </div>
+
+  <h3>Cost Breakdown (Visual)</h3>
+  <pre>Knowledge Base          ██████████████████████  $15-22K  (31%)
+AI Exam Engine          ██████████████████████  $15-22K  (31%)
+LMS Integration         ██████████████░░░░░░░  $8-14K   (17%)
+Infra + DevOps          ██████████░░░░░░░░░░░  $5-8K    (10%)
+Testing &amp; QA            ██████████░░░░░░░░░░░  $5-8K    (10%)</pre>
+
+  <div class="callout callout-success">
+    <strong>Key insight:</strong> AI Exam Engine (Knowledge Base + Content Generator) = 62% of cost. This is the core IP and differentiator. Integration is a standard engineering task.
+  </div>
+
+  <h3>Team Composition (Vietnam Market Rates)</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Role</th><th>Count</th><th>Monthly Rate (USD)</th><th>Focus</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Tech Lead / Architect</td><td>1</td><td>$4,500–6,500</td><td>Architecture, AI integration, quality</td></tr>
+        <tr><td>Backend Developers</td><td>2</td><td>$2,500–4,000 each</td><td>Knowledge Base, AI Engine, APIs</td></tr>
+        <tr><td>Frontend Developer</td><td>1</td><td>$2,500–3,500</td><td>Review UI, admin dashboards, integration UI</td></tr>
+        <tr><td>DevOps Engineer</td><td>0.5</td><td>$3,000–4,500</td><td>Docker, deployment, monitoring</td></tr>
+        <tr><td>QA Tester</td><td>0.5</td><td>$1,500–2,500</td><td>Testing, UAT</td></tr>
+        <tr class="total-row"><td><strong>Monthly Team Cost</strong></td><td><strong>5–6</strong></td><td><strong>$16,500–25,000</strong></td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <hr>
+
+  <!-- ── Section 2: Deployment ── -->
+  <h2>2. Deployment Cost (Per Center)</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Item</th><th>Cost (USD)</th><th>Notes</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Docker deployment (AI Exam Engine)</td><td>$500–1,000</td><td>On-premise at center</td></tr>
+        <tr><td>Knowledge Base initial migration</td><td>$500–1,500</td><td>Parse all existing Excel/Word/Sheets</td></tr>
+        <tr><td>OCR initial batch (if paper materials)</td><td>$300–800</td><td>Scan + process existing paper docs</td></tr>
+        <tr><td>Integration with center's LMS</td><td>$500–1,500</td><td>Connect APIs, configure data sync</td></tr>
+        <tr><td>Staff training</td><td>$300–500</td><td>How to use import, review, generate</td></tr>
+        <tr class="total-row"><td><strong>Per Center Total</strong></td><td><strong>$2,100–5,300</strong></td><td>One-time</td></tr>
+        <tr class="total-row"><td><strong>5 Centers Total</strong></td><td><strong>$10,500–26,500</strong></td><td>One-time</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <hr>
+
+  <!-- ── Section 3: Monthly OpEx ── -->
+  <h2>3. Monthly Operating Cost (All 5 Centers)</h2>
+
+  <h3>By Component</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Component</th><th>Monthly Cost</th><th>Why</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>AI Exam Engine — API calls</strong></td><td>$155–315</td><td>Claude + GPT-4o mini for content generation + evaluation + confidence scoring</td></tr>
+        <tr><td>&nbsp;&nbsp;↳ Knowledge Base sub-module (AI scoring)</td><td>$5–15</td><td>Confidence scoring for new imports</td></tr>
+        <tr><td>&nbsp;&nbsp;↳ Content Generator sub-module (generation)</td><td>$150–300</td><td>Exam generation + evaluation API calls</td></tr>
+        <tr><td><strong>Cloud backup</strong></td><td>$50–100</td><td>Disaster recovery (optional)</td></tr>
+        <tr><td><strong>Monitoring</strong></td><td>$20–50</td><td>Health checks, alerts</td></tr>
+        <tr><td><strong>Support engineer (0.5 FTE)</strong></td><td>$1,500–3,000</td><td>Bug fixes, helpdesk, updates</td></tr>
+        <tr class="total-row"><td><strong>Total Monthly</strong></td><td><strong>$1,725–3,465</strong></td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Summary</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th></th><th>Monthly</th><th>Annual</th></tr>
+      </thead>
+      <tbody>
+        <tr class="total-row"><td><strong>All 5 centers</strong></td><td><strong>$1,725–3,465</strong></td><td><strong>$20,700–41,580</strong></td></tr>
+        <tr><td><strong>Per center</strong></td><td>$345–693</td><td>$4,140–8,316</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout callout-success">
+    <strong>Key insight:</strong> Only AI API costs are recurring and variable. Everything else runs on-premise. Total AI cost for 5 centers is just $155–315/month.
+  </div>
+
+  <hr>
+
+  <!-- ── Section 4: AI Cost Detail ── -->
+  <h2>4. AI API Cost — Detailed Breakdown</h2>
+
+  <h3>AI Exam Engine — Knowledge Base Sub-module (Import + Scoring)</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Task</th><th>Method</th><th>Monthly Cost</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Parse Excel/Word/Sheets</td><td>Python parser (openpyxl, python-docx)</td><td>$0 (built-in)</td></tr>
+        <tr><td>OCR (paper scans)</td><td>PaddleOCR self-hosted</td><td>$0 (runs on server)</td></tr>
+        <tr><td>AI confidence scoring</td><td>Claude API (classify + tag)</td><td>$5–15</td></tr>
+        <tr class="total-row"><td><strong>Knowledge Base sub-module total</strong></td><td></td><td><strong>$5–15/mo</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>AI Exam Engine — Content Generator Sub-module (Generation + Evaluation)</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Content Type</th><th>Tokens/Item</th><th>Monthly Volume (5 centers)</th><th>Monthly Cost</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Quiz (5 questions)</td><td>~500 tokens</td><td>200 quizzes</td><td>$2–8</td></tr>
+        <tr><td>Full mock exam (40 questions)</td><td>~5,000 tokens</td><td>50 exams</td><td>$5–20</td></tr>
+        <tr><td>Reading passage + questions</td><td>~3,000 tokens</td><td>100 sets</td><td>$5–15</td></tr>
+        <tr><td>Writing feedback (evaluation)</td><td>~1,000 tokens</td><td>500 submissions</td><td>$10–30</td></tr>
+        <tr class="total-row"><td><strong>Content Generator sub-module total</strong></td><td></td><td></td><td><strong>$22–73/mo</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Scaling Projection</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Scale</th><th>Monthly AI Cost</th><th>Per Center</th><th>Notes</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>5 centers</td><td>$27–88</td><td>$5–18</td><td>MVP launch</td></tr>
+        <tr><td>10 centers</td><td>$55–180</td><td>$5–18</td><td>Year 1–2</td></tr>
+        <tr><td>20 centers</td><td>$110–360</td><td>$5–18</td><td>Year 2–3</td></tr>
+        <tr><td>50 centers</td><td>$275–900</td><td>$5–18</td><td>At scale</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout">
+    <strong>Cost per center stays flat.</strong> Each center generates roughly the same volume.
+  </div>
+
+  <hr>
+
+  <!-- ── Section 5: Total Cost ── -->
+  <h2>5. Total Cost Summary</h2>
+
+  <h3>Year 1: Build + Deploy 5 Centers</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Category</th><th>Cost (USD)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Development (AI Exam Engine + Integration)</td><td>$48,000–74,000</td></tr>
+        <tr><td>Deployment (5 centers)</td><td>$10,500–26,500</td></tr>
+        <tr><td>Annual operating cost</td><td>$20,700–41,580</td></tr>
+        <tr class="total-row"><td><strong>Year 1 Total</strong></td><td><strong>$79,200–142,080</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Year 2: Operate + Expand to 8-10 Centers</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Category</th><th>Cost (USD)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>New center deployments (3–5 centers)</td><td>$6,300–26,500</td></tr>
+        <tr><td>Feature development (Phase 2 improvements)</td><td>$20,000–40,000</td></tr>
+        <tr><td>Annual operating cost (8–10 centers)</td><td>$33,120–66,240</td></tr>
+        <tr class="total-row"><td><strong>Year 2 Total</strong></td><td><strong>$59,420–132,740</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Year 3: Operate + Scale</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Category</th><th>Cost (USD)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>New center deployments (2–3 centers)</td><td>$4,200–15,900</td></tr>
+        <tr><td>Feature development (OCR improvements, advanced AI)</td><td>$15,000–30,000</td></tr>
+        <tr><td>Annual operating cost (10–13 centers)</td><td>$41,400–82,800</td></tr>
+        <tr class="total-row"><td><strong>Year 3 Total</strong></td><td><strong>$60,600–128,700</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>3-Year Total Cost of Ownership</h3>
+  <div class="stat-grid">
+    <div class="stat-card stat-danger">
+      <div class="num">$199K–404K</div>
+      <div class="lbl">3-Year TCO</div>
+      <div class="sub">Low to high estimate</div>
+    </div>
+    <div class="stat-card stat-warning">
+      <div class="num">$66K–135K</div>
+      <div class="lbl">Average Per Year</div>
+      <div class="sub">Across 3 years</div>
+    </div>
+    <div class="stat-card">
+      <div class="num">$5.1K–10.4K</div>
+      <div class="lbl">Per Center / Year</div>
+      <div class="sub">At 13 centers</div>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th></th><th>Low Estimate</th><th>High Estimate</th></tr>
+      </thead>
+      <tbody>
+        <tr class="total-row"><td><strong>3-Year TCO</strong></td><td><strong>$199,220</strong></td><td><strong>$403,520</strong></td></tr>
+        <tr><td>Average per year</td><td>$66,407</td><td>$134,507</td></tr>
+        <tr><td>Per center per year (at 13)</td><td>$5,100</td><td>$10,350</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <hr>
+
+  <!-- ── Section 6: Revenue Model ── -->
+  <h2>6. Revenue Model for Your Company</h2>
+
+  <h3>Partnership Pricing Structure</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Revenue Stream</th><th>Suggested Pricing</th><th>Annual Revenue (5 centers)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Initial build fee (AI Exam Engine + Integration)</td><td>$55,000–80,000</td><td>One-time</td></tr>
+        <tr><td>Per-center deployment + migration</td><td>$3,000–6,000</td><td>$15,000–30,000 (one-time)</td></tr>
+        <tr><td>Monthly support per center</td><td>$400–1,200</td><td>$24,000–72,000</td></tr>
+        <tr><td>Feature development</td><td>$50–80/hour</td><td>Variable</td></tr>
+        <tr><td>Content migration batches</td><td>$0.10–0.30/page</td><td>Variable</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Projected Revenue (Year 1-3)</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Year</th><th>Centers</th><th>Build/Deploy Revenue</th><th>Monthly Support Revenue</th><th>Total</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Year 1</td><td>5</td><td>$70,000–110,000</td><td>$24,000–72,000</td><td>$94,000–182,000</td></tr>
+        <tr><td>Year 2</td><td>8–10</td><td>$9,000–30,000</td><td>$38,400–144,000</td><td>$47,400–174,000</td></tr>
+        <tr><td>Year 3</td><td>10–13</td><td>$6,000–18,000</td><td>$48,000–187,200</td><td>$54,000–205,200</td></tr>
+        <tr class="total-row"><td><strong>3-Year Total</strong></td><td></td><td></td><td></td><td><strong>$195,400–561,200</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Your Margin Analysis</h3>
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="num">$195K–561K</div>
+      <div class="lbl">3-Year Revenue</div>
+    </div>
+    <div class="stat-card stat-green">
+      <div class="num">33%–50%</div>
+      <div class="lbl">Gross Margin</div>
+    </div>
+    <div class="stat-card stat-green">
+      <div class="num">$65K–281K</div>
+      <div class="lbl">3-Year Gross Profit</div>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th></th><th>Low</th><th>High</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>3-Year Revenue</td><td>$195,400</td><td>$561,200</td></tr>
+        <tr><td>3-Year Cost (your team + infra)</td><td>$130,000</td><td>$280,000</td></tr>
+        <tr class="total-row"><td><strong>3-Year Gross Profit</strong></td><td><strong>$65,400</strong></td><td><strong>$281,200</strong></td></tr>
+        <tr class="total-row"><td><strong>Margin</strong></td><td><strong>33%</strong></td><td><strong>50%</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <hr>
+
+  <!-- ── Comparison ── -->
+  <h2>Comparison: What Client Pays vs What Client Saves</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th></th><th>Year 1</th><th>Year 2</th><th>Year 3</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Client pays us</strong></td><td>$79K–142K</td><td>$59K–133K</td><td>$61K–129K</td></tr>
+        <tr><td><strong>Client saves (data entry team replaced)</strong></td><td>$90K+</td><td>$162K+ (9 centers)</td><td>$208K+ (13 centers)</td></tr>
+        <tr><td><strong>Client saves (teacher exam creation time)</strong></td><td>$90K+</td><td>$162K+</td><td>$208K+</td></tr>
+        <tr class="total-row"><td><strong>Net benefit to client</strong></td><td>Positive by Month 8–12</td><td>$130K–190K net positive</td><td>$225K–290K net positive</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <hr>
+
+  <!-- ── Unresolved Questions ── -->
+  <h2>Unresolved Questions</h2>
+  <div class="questions-list">
+    <div class="question-item"><div class="q-num">1</div><div>What LMS does the client use (or plan to use)? Affects integration complexity.</div></div>
+    <div class="question-item"><div class="q-num">2</div><div>How many Excel/Word/Sheets files need initial migration?</div></div>
+    <div class="question-item"><div class="q-num">3</div><div>How much paper material needs OCR scanning?</div></div>
+    <div class="question-item"><div class="q-num">4</div><div>Current monthly cost of data entry team? (for exact ROI calc)</div></div>
+    <div class="question-item"><div class="q-num">5</div><div>Preferred payment milestones for the build phase?</div></div>
+    <div class="question-item"><div class="q-num">6</div><div>Does the client want us to recommend/select the LMS, or is that decided?</div></div>
+  </div>
+
+</div><!-- /content -->
+
+<button class="back-to-top" id="backToTop" title="Back to top" onclick="window.scrollTo({top:0,behavior:'smooth'})">&#8679;</button>
+
+<script>
+  var btn = document.getElementById('backToTop');
+  window.addEventListener('scroll', function() {
+    btn.classList.toggle('visible', window.scrollY > 300);
+  });
+</script>
+</body>
+</html>
